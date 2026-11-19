@@ -1,2 +1,5 @@
 .idea/
 __pycache__/
+*.py[cod]
+.env
+habits_backup*.json

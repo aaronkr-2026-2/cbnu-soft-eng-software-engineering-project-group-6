@@ -1,26 +1,41 @@
-from flask import Flask, render_template, request, redirect
-import json
+
+from flask import Flask, render_template, request, redirect, url_for
+from datetime import date
+from bson import ObjectId
+from database import habits_collection
 
 app = Flask(__name__)
 
 
+def load_habits():
+    """Load habits from MongoDB."""
+    habits = list(habits_collection.find())
+
+    for habit in habits:
+        habit["id"] = str(habit.pop("_id"))
+        habit.setdefault("completed_dates", [])
+
+    return habits
+
+
 @app.route("/")
 def home():
-    with open("habits.json", "r") as file:
-        habits = json.load(file)
+    habits = load_habits()
+    today = date.today().isoformat()
 
     total = len(habits)
-    completed = sum(1 for habit in habits if habit["completed"])
-    remaining = total - completed
+    completed = sum(
+        1 for habit in habits
+        if today in habit["completed_dates"]
+    )
 
-    if total > 0:
-        progress = round((completed / total) * 100)
-    else:
-        progress = 0
+    remaining = total - completed
+    progress = round(completed / total * 100) if total else 0
 
     return render_template(
         "index.html",
         habits=habits,
+        today=today,
         total=total,
         completed=completed,
         remaining=remaining,
@@ -30,44 +45,57 @@ def home():
 
 @app.route("/add", methods=["POST"])
 def add_habit():
-    habit_name = request.form["name"].strip()
+    habit_name = request.form.get("name", "").strip()
 
     if not habit_name:
-        return redirect("/")
+        return redirect(url_for("home"))
 
-    with open("habits.json", "r") as file:
-        habits = json.load(file)
+    habits_collection.insert_one({
+        "name": habit_name,
+        "completed_dates": []
+    })
 
-    new_habit = {"name": habit_name, "completed": False}
-    habits.append(new_habit)
+    return redirect(url_for("home"))
 
-    with open("habits.json", "w") as file:
-        json.dump(habits, file, indent=4)
 
-    return redirect("/")
-@app.route("/complete/<int:habit_id>", methods=["POST"])
+@app.route("/complete/<habit_id>", methods=["POST"])
 def complete_habit(habit_id):
-    with open("habits.json", "r") as file:
-        habits = json.load(file)
+    if not ObjectId.is_valid(habit_id):
+        return redirect(url_for("home"))
 
-    habits[habit_id]["completed"] = True
+    today = date.today().isoformat()
+    habit_object_id = ObjectId(habit_id)
 
-    with open("habits.json", "w") as file:
-        json.dump(habits, file, indent=4)
+    habit = habits_collection.find_one({
+        "_id": habit_object_id
+    })
 
-    return redirect("/")
+    if habit:
+        if today in habit.get("completed_dates", []):
+            habits_collection.update_one(
+                {"_id": habit_object_id},
+                {"$pull": {"completed_dates": today}}
+            )
+        else:
+            habits_collection.update_one(
+                {"_id": habit_object_id},
+                {"$addToSet": {"completed_dates": today}}
+            )
 
-@app.route("/delete/<int:habit_id>", methods=["POST"])
+    return redirect(url_for("home"))
+
+
+@app.route("/delete/<habit_id>", methods=["POST"])
 def delete_habit(habit_id):
-    with open("habits.json", "r") as file:
-        habits = json.load(file)
+    if not ObjectId.is_valid(habit_id):
+        return redirect(url_for("home"))
 
-    habits.pop(habit_id)
+    habits_collection.delete_one({
+        "_id": ObjectId(habit_id)
+    })
 
-    with open("habits.json", "w") as file:
-        json.dump(habits, file, indent=4)
+    return redirect(url_for("home"))
 
-    return redirect("/")
-    
+
 if __name__ == "__main__":
     app.run(debug=True)
