@@ -3,3 +3,4 @@ __pycache__/
 *.py[cod]
 .env
 habits_backup*.json
+app_backup.py

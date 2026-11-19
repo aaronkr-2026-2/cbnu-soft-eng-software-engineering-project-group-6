@@ -8,6 +8,11 @@
 </head>
 
 <body>
+<div class="user-menu">
+    <span>Welcome, {{ session.username }}!</span>
+    <a href="{{ url_for('yearly_progress') }}">Yearly Progress</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</div>
 <div class="container">
 
     <header class="header">
