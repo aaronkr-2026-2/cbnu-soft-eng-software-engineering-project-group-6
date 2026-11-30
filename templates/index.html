@@ -8,13 +8,15 @@
 </head>
 
 <body>
-
+<div class="user-menu">
+    <span>Welcome, {{ session.username }}!</span>
+    <a href="{{ url_for('yearly_progress') }}">Yearly Progress</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</div>
 <div class="container">
 
     <header class="header">
-
         <div class="brand">
-
             <div class="brand-title">
                 <span class="fire-icon">🔥</span>
                 <span class="habit-word">Habit</span>
@@ -23,60 +25,46 @@
 
             <div class="brand-line"></div>
 
-            <p class="brand-tagline">
-                BUILD • TRACK • IMPROVE
-            </p>
-
-            <p class="subtitle">
-                Build better habits, one day at a time.
-            </p>
-
+            <p class="brand-tagline">BUILD • TRACK • IMPROVE</p>
+            <p class="subtitle">Build better habits, one day at a time.</p>
         </div>
 
         <div class="today">
             <span class="status-dot"></span>
-            Today
+            Today · {{ today }}
         </div>
-
     </header>
 
-
     <section class="stats">
-
         <div class="stat-card">
             <span class="stat-label">TOTAL HABITS</span>
             <strong>{{ total }}</strong>
         </div>
 
         <div class="stat-card">
-            <span class="stat-label">COMPLETED</span>
+            <span class="stat-label">COMPLETED TODAY</span>
             <strong>{{ completed }}</strong>
         </div>
 
         <div class="stat-card">
-            <span class="stat-label">REMAINING</span>
+            <span class="stat-label">REMAINING TODAY</span>
             <strong>{{ remaining }}</strong>
         </div>
 
         <div class="stat-card">
-            <span class="stat-label">PROGRESS</span>
+            <span class="stat-label">TODAY'S PROGRESS</span>
             <strong>{{ progress }}%</strong>
         </div>
-
     </section>
 
-
     <section class="progress-section">
-
         <div class="section-header">
-
             <div>
-                <p class="section-label">YOUR PROGRESS</p>
+                <p class="section-label">YOUR DAILY PROGRESS</p>
                 <h2>Keep going</h2>
             </div>
 
             <span class="percentage">{{ progress }}%</span>
-
         </div>
 
         <div class="progress-bar">
@@ -85,162 +73,114 @@
                 data-progress="{{ progress }}">
             </div>
         </div>
-
     </section>
 
-
     <section class="add-section">
-
         <p class="section-label">ADD NEW HABIT</p>
 
-        <form action="/add" method="POST" class="add-form">
-
+        <form action="{{ url_for('add_habit') }}" method="POST" class="add-form">
             <input
                 type="text"
                 name="name"
                 placeholder="What habit do you want to build?"
+                maxlength="100"
                 required
             >
 
             <button type="submit">
                 <span>+</span> Add Habit
             </button>
-
         </form>
-
     </section>
 
-
     <section class="habits-section">
-
         <div class="section-header">
-
             <div>
                 <p class="section-label">YOUR ROUTINE</p>
                 <h2>My Habits</h2>
             </div>
 
-            <span class="habit-count">
-                {{ total }} habits
-            </span>
-
+            <span class="habit-count">{{ total }} habits</span>
         </div>
 
-
         {% if habits %}
-
         <div class="habit-list">
 
             {% for habit in habits %}
+            {% set is_completed = today in habit["completed_dates"] %}
 
-            <div class="habit-card {% if habit['completed'] %}completed{% endif %}">
-
+            <div class="habit-card {% if is_completed %}completed{% endif %}">
                 <div class="habit-info">
-
                     <div class="habit-icon">
-
-                        {% if habit["completed"] %}
+                        {% if is_completed %}
                             ✓
                         {% else %}
                             ○
                         {% endif %}
-
                     </div>
 
                     <div>
-
                         <h3>{{ habit["name"] }}</h3>
 
-                        {% if habit["completed"] %}
-                            <p class="completed-text">Completed</p>
+                        {% if is_completed %}
+                            <p class="completed-text">Completed today ✓</p>
                         {% else %}
-                            <p>Not completed yet</p>
+                            <p>Not completed today</p>
                         {% endif %}
 
+                        <p class="habit-history">
+                            Total completions: {{ habit["completed_dates"]|length }}
+                        </p>
                     </div>
-
                 </div>
-
 
                 <div class="actions">
-
-                    {% if not habit["completed"] %}
-
                     <form
-                        action="/complete/{{ loop.index0 }}"
+                        action="{{ url_for('complete_habit', habit_id=habit['id']) }}"
                         method="POST">
 
-                        <button
-                            type="submit"
-                            class="complete-btn">
-
-                            Complete
-
+                        <button type="submit" class="complete-btn">
+                            {% if is_completed %}
+                                Undo
+                            {% else %}
+                                Complete
+                            {% endif %}
                         </button>
-
                     </form>
 
-                    {% endif %}
-
-
                     <form
-                        action="/delete/{{ loop.index0 }}"
-                        method="POST">
+                        action="{{ url_for('delete_habit', habit_id=habit['id']) }}"
+                        method="POST"
+                        onsubmit="return confirm('Are you sure you want to delete this habit?');">
 
-                        <button
-                            type="submit"
-                            class="delete-btn">
-
+                        <button type="submit" class="delete-btn">
                             Delete
-
                         </button>
-
                     </form>
-
                 </div>
-
             </div>
-
             {% endfor %}
 
         </div>
 
         {% else %}
-
         <div class="empty-state">
-
             <div class="empty-icon">+</div>
-
             <h3>No habits yet</h3>
-
-            <p>
-                Add your first habit above and start building your routine.
-            </p>
-
+            <p>Add your first habit above and start building your routine.</p>
         </div>
-
         {% endif %}
-
     </section>
 
 </div>
 
-
 <script>
-
-    const progressBar =
-        document.querySelector(".progress-fill");
+    const progressBar = document.querySelector(".progress-fill");
 
     if (progressBar) {
-
-        const progress =
-            progressBar.dataset.progress;
-
-        progressBar.style.width =
-            progress + "%";
-
+        const progress = Number(progressBar.dataset.progress);
+        progressBar.style.width = `${progress}%`;
     }
-
 </script>
 
 </body>
