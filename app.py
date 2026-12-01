@@ -1,5 +1,7 @@
 
 import os
+import calendar
+
 from datetime import date, timedelta
 from functools import wraps
 
@@ -179,36 +181,69 @@ def delete_habit(habit_id):
     return redirect(url_for("home"))
 
 
+
+
 @app.route("/progress")
 @login_required
 def yearly_progress():
-    habits = load_habits()
     today = date.today()
-    year = today.year
+
+    try:
+        year = int(request.args.get("year", today.year))
+    except (ValueError, TypeError):
+        year = today.year
+
+    try:
+        month = int(request.args.get("month", today.month))
+    except (ValueError, TypeError):
+        month = today.month
+
+    if year < 1 or year > today.year:
+        year = today.year
+
+    if month < 1 or month > 12:
+        month = today.month
+
+    habits = load_habits()
 
     daily_counts = {}
-    monthly_counts = {month: 0 for month in range(1, 13)}
+    all_daily_counts = {}
+    daily_habits = {}
+    monthly_counts = {m: 0 for m in range(1, 13)}
     completed_dates = set()
     total_completions = 0
 
+    # Collect completion data
     for habit in habits:
-        for date_string in habit.get("completed_dates", []):
+        for date_string in set(habit.get("completed_dates", [])):
             try:
                 completed_date = date.fromisoformat(date_string)
             except (ValueError, TypeError):
                 continue
 
-            if completed_date.year != year or completed_date > today:
+            if completed_date > today:
+                continue
+
+            all_daily_counts[date_string] = (
+                all_daily_counts.get(date_string, 0) + 1
+            )
+
+            if completed_date.year != year:
                 continue
 
             daily_counts[date_string] = (
                 daily_counts.get(date_string, 0) + 1
             )
+
+            daily_habits.setdefault(date_string, []).append(
+                habit["name"]
+            )
+
             monthly_counts[completed_date.month] += 1
             completed_dates.add(completed_date)
             total_completions += 1
 
-    # Calculate the best streak
+    # Best streak
     best_streak = 0
     current_streak = 0
     previous_day = None
@@ -222,8 +257,12 @@ def yearly_progress():
         best_streak = max(best_streak, current_streak)
         previous_day = completed_day
 
-    # Calculate completion rate
-    days_elapsed = (today - date(year, 1, 1)).days + 1
+    # Completion rate
+    if year == today.year:
+        days_elapsed = (today - date(year, 1, 1)).days + 1
+    else:
+        days_elapsed = 365 + (1 if calendar.isleap(year) else 0)
+
     possible_completions = len(habits) * days_elapsed
 
     completion_rate = (
@@ -231,41 +270,144 @@ def yearly_progress():
         if possible_completions else 0
     )
 
-    # Generate all calendar days of the year
+    # Yearly calendar
     calendar_days = []
     current_day = date(year, 1, 1)
     last_day = date(year, 12, 31)
 
     while current_day <= last_day:
         date_string = current_day.isoformat()
+        count = daily_counts.get(date_string, 0)
+
+        level = (
+            min(4, (count * 4 + len(habits) - 1) // len(habits))
+            if habits else 0
+        )
 
         calendar_days.append({
             "date": date_string,
             "day": current_day.day,
             "month": current_day.month,
-            "count": daily_counts.get(date_string, 0),
+            "count": count,
+            "level": level,
             "future": current_day > today
         })
 
         current_day += timedelta(days=1)
 
+    # Monthly calendar
+    first_weekday, days_in_month = calendar.monthrange(year, month)
+    month_cells = [None] * first_weekday
+
+    for day_number in range(1, days_in_month + 1):
+        current_date = date(year, month, day_number)
+        date_string = current_date.isoformat()
+        count = daily_counts.get(date_string, 0)
+
+        level = (
+            min(4, (count * 4 + len(habits) - 1) // len(habits))
+            if habits else 0
+        )
+
+        month_cells.append({
+            "day": day_number,
+            "date": date_string,
+            "count": count,
+            "level": level,
+            "future": current_date > today
+        })
+
+    # Selected day
+    selected_date = None
+    selected_string = request.args.get("selected")
+
+    if selected_string:
+        try:
+            parsed_date = date.fromisoformat(selected_string)
+
+            if (
+                parsed_date.year == year
+                and parsed_date.month == month
+                and parsed_date <= today
+            ):
+                selected_date = selected_string
+        except (ValueError, TypeError):
+            pass
+
+    selected_habits = (
+        daily_habits.get(selected_date, [])
+        if selected_date else []
+    )
+
+    # Weekly statistics
+    weekly_stats = []
+
+    for offset in range(6, -1, -1):
+        current_date = today - timedelta(days=offset)
+        date_string = current_date.isoformat()
+
+        weekly_stats.append({
+            "day": current_date.strftime("%a"),
+            "date": date_string,
+            "count": all_daily_counts.get(date_string, 0)
+        })
+
+    max_weekly_count = max(
+        (item["count"] for item in weekly_stats),
+        default=0
+    )
+
+    for item in weekly_stats:
+        item["height"] = (
+            round(item["count"] / max_weekly_count * 100)
+            if max_weekly_count else 0
+        )
+
+    # Monthly statistics
     monthly_stats = [
         {
-            "month": date(year, month, 1).strftime("%B"),
-            "count": monthly_counts[month]
+            "month": calendar.month_name[m],
+            "count": monthly_counts[m]
         }
-        for month in range(1, 13)
+        for m in range(1, 13)
     ]
+
+    max_monthly_count = max(
+        (item["count"] for item in monthly_stats),
+        default=0
+    )
+
+    for item in monthly_stats:
+        item["height"] = (
+            round(item["count"] / max_monthly_count * 100)
+            if max_monthly_count else 0
+        )
+
+    # Previous and next month
+    month_start = date(year, month, 1)
+    previous_month = month_start - timedelta(days=1)
+    next_month = date(year, month, days_in_month) + timedelta(days=1)
 
     return render_template(
         "progress.html",
         year=year,
         calendar_days=calendar_days,
         monthly_stats=monthly_stats,
+        weekly_stats=weekly_stats,
         total_completions=total_completions,
         best_streak=best_streak,
-        completion_rate=completion_rate
+        completion_rate=completion_rate,
+        month=month,
+        month_name=calendar.month_name[month],
+        month_cells=month_cells,
+        previous_month=previous_month,
+        next_month=next_month,
+        can_go_next=next_month <= today.replace(day=1),
+        selected_date=selected_date,
+        selected_habits=selected_habits
     )
+
+
 
 if __name__ == "__main__":
     app.run(debug=True)
