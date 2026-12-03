@@ -8,11 +8,18 @@
 </head>
 
 <body>
+
 <div class="user-menu">
     <span>Welcome, {{ session.username }}!</span>
     <a href="{{ url_for('yearly_progress') }}">Yearly Progress</a>
+
+    <button type="button" id="themeToggle" class="theme-toggle">
+        🌙 Dark Mode
+    </button>
+
     <a href="{{ url_for('logout') }}">Logout</a>
 </div>
+
 <div class="container">
 
     <header class="header">
@@ -174,13 +181,40 @@
 
 </div>
 
+
 <script>
+    // Daily progress bar
     const progressBar = document.querySelector(".progress-fill");
 
     if (progressBar) {
         const progress = Number(progressBar.dataset.progress);
         progressBar.style.width = `${progress}%`;
     }
+
+    // Dark / Light theme
+    const themeToggle = document.getElementById("themeToggle");
+    const savedTheme = localStorage.getItem("habit-theme") || "light";
+
+    document.documentElement.setAttribute("data-theme", savedTheme);
+
+    function updateThemeButton(theme) {
+        themeToggle.textContent =
+            theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    }
+
+    updateThemeButton(savedTheme);
+
+    themeToggle.addEventListener("click", function () {
+        const currentTheme =
+            document.documentElement.getAttribute("data-theme");
+
+        const newTheme = currentTheme === "dark" ? "light" : "dark";
+
+        document.documentElement.setAttribute("data-theme", newTheme);
+        localStorage.setItem("habit-theme", newTheme);
+
+        updateThemeButton(newTheme);
+    });
 </script>
 
 </body>

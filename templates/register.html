@@ -5,29 +5,75 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register | Habit Builder</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
-    <h1>Habit Builder</h1>
-    <h2>Create Account</h2>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+<div class="auth-page">
+    <div class="auth-card">
 
-    <form method="POST">
-        <input type="text" name="username"
-               placeholder="Username" required minlength="3">
+        <h1>Habit Builder</h1>
+        <h2>Create Account</h2>
 
-        <input type="password" name="password"
-               placeholder="Password" required minlength="8">
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="auth-message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
 
-        <button type="submit">Register</button>
-    </form>
+        <form method="POST" class="auth-form">
 
-    <p>Already have an account?
-        <a href="{{ url_for('login') }}">Login</a>
-    </p>
+            <input
+                type="text"
+                name="username"
+                placeholder="Username"
+                required
+                minlength="3"
+                autocomplete="username"
+            >
+
+            <div class="password-wrapper">
+    <input
+        type="password"
+        name="password"
+        id="register-password"
+        placeholder="Password"
+        required
+        minlength="8"
+        autocomplete="new-password"
+    >
+
+    <button
+        type="button"
+        class="password-toggle"
+        onclick="togglePassword('register-password', this)"
+    >Show</button>
+</div>
+
+            <button type="submit">Create Account</button>
+
+        </form>
+
+        <p class="auth-link">
+            Already have an account?
+            <a href="{{ url_for('login') }}">Login</a>
+        </p>
+
+    </div>
+</div>
+<script>
+function togglePassword(inputId, button) {
+    const passwordInput = document.getElementById(inputId);
+
+    if (passwordInput.type === "password") {
+        passwordInput.type = "text";
+        button.textContent = "Hide";
+    } else {
+        passwordInput.type = "password";
+        button.textContent = "Show";
+    }
+}
+</script>
 </body>
 </html>

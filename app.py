@@ -363,6 +363,46 @@ def yearly_progress():
             if max_weekly_count else 0
         )
 
+    # Weekly statistics (last 7 days)
+    weekly_stats = []
+
+    for i in range(6, -1, -1):
+        chart_day = today - timedelta(days=i)
+        date_string = chart_day.isoformat()
+
+        weekly_stats.append({
+            "label": chart_day.strftime("%a"),
+            "date": date_string,
+            "count": daily_counts.get(date_string, 0)
+        })
+
+    # Monthly statistics (last 30 days)
+    monthly_chart_stats = []
+
+    for i in range(29, -1, -1):
+        chart_day = today - timedelta(days=i)
+        date_string = chart_day.isoformat()
+
+        monthly_chart_stats.append({
+            "label": chart_day.strftime("%d %b"),
+            "date": date_string,
+            "count": daily_counts.get(date_string, 0)
+        })
+        # Calculate bar heights
+    weekly_max = max((item["count"] for item in weekly_stats), default=0)
+    monthly_max = max((item["count"] for item in monthly_chart_stats), default=0)
+
+    for item in weekly_stats:
+        item["height"] = (
+            round(item["count"] / weekly_max * 100)
+            if weekly_max else 0
+        )
+
+    for item in monthly_chart_stats:
+        item["height"] = (
+            round(item["count"] / monthly_max * 100)
+            if monthly_max else 0
+        )
     # Monthly statistics
     monthly_stats = [
         {
@@ -394,6 +434,7 @@ def yearly_progress():
         calendar_days=calendar_days,
         monthly_stats=monthly_stats,
         weekly_stats=weekly_stats,
+        monthly_chart_stats=monthly_chart_stats,
         total_completions=total_completions,
         best_streak=best_streak,
         completion_rate=completion_rate,
