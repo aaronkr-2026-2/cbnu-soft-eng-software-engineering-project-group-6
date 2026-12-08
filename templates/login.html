@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Habit Builder</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="auth-page">
+    <div class="auth-card">
+        <h1>Habit Builder</h1>
+        <h2>Welcome Back</h2>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="auth-message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" class="auth-form" id="login-form">
+
+            <!-- CSRF Protection -->
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <input
+                type="text"
+                name="username"
+                placeholder="Username"
+                required
+                autocomplete="username"
+            >
+
+            <div class="password-wrapper">
+                <input
+                    type="password"
+                    name="password"
+                    id="login-password"
+                    placeholder="Password"
+                    required
+                    autocomplete="current-password"
+                >
+
+                <button
+                    type="button"
+                    class="password-toggle"
+                    id="password-toggle"
+                    aria-label="Show password"
+                    title="Show password"
+                >
+                    <svg id="eye-icon"
+                         xmlns="http://www.w3.org/2000/svg"
+                         width="21"
+                         height="21"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+            </div>
+
+            <button type="submit" class="login-submit">
+                Login
+            </button>
+
+            <a href="{{ url_for('google_login') }}" class="google-login-btn">
+                <span>G</span>
+                Continue with Google
+            </a>
+
+        </form>
+
+        <p class="auth-link">
+            Don't have an account?
+            <a href="{{ url_for('register') }}">Create Account</a>
+        </p>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const passwordInput = document.getElementById("login-password");
+    const toggleButton = document.getElementById("password-toggle");
+
+    toggleButton.addEventListener("click", function () {
+        const eyeIcon = document.getElementById("eye-icon");
+
+        if (passwordInput.type === "password") {
+            passwordInput.type = "text";
+
+            eyeIcon.innerHTML = `
+                <path d="M3 3l18 18"/>
+                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+                <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a14 14 0 0 1-3.1 3.8"/>
+                <path d="M6.6 6.6C3.7 8.3 2 12 2 12s3.6 7 10 7a10 10 0 0 0 3-.5"/>
+            `;
+
+            toggleButton.setAttribute("aria-label", "Hide password");
+            toggleButton.title = "Hide password";
+
+        } else {
+            passwordInput.type = "password";
+
+            eyeIcon.innerHTML = `
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                <circle cx="12" cy="12" r="3"/>
+            `;
+
+            toggleButton.setAttribute("aria-label", "Show password");
+            toggleButton.title = "Show password";
+        }
+    });
+});
+</script>
+
+</body>
+</html>

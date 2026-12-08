@@ -1,12 +1,11 @@
-# Habit Builder — User Personas
+﻿# Habit Builder вЂ” User Personas
 
 ## Persona 1: University Student
 
-**Name:** Min-Jun  
-**Age:** 21  
-**Occupation:** University Student  
+**Name:** Min-Jun
+**Age:** 21
+**Occupation:** University Student
 **Technical Level:** Basic
-
 ### Background
 
 Min-Jun is a university student who wants to build and maintain consistent daily habits such as studying, exercising, reading, and other personal routines.
@@ -40,11 +39,10 @@ Min-Jun is a university student who wants to build and maintain consistent daily
 
 ## Persona 2: Busy Young Professional
 
-**Name:** Daniel  
-**Age:** 27  
-**Occupation:** Office Worker  
+**Name:** Daniel
+**Age:** 27
+**Occupation:** Office Worker
 **Technical Level:** Intermediate
-
 ### Background
 
 Daniel has a busy work schedule and wants to maintain personal habits such as exercising, reading, and other activities outside of work.
